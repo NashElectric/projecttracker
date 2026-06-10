@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nash Electric | Project Tracker 1.0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0a1628;
+    color: #f0f0f0;
+    min-height: 100vh;
+    padding: 24px 20px 40px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 3px solid #c0392b;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-left h1 {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .header-right .brand-name {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .sync-status {
+    font-size: 0.75rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: inline-block;
+  }
+  .sync-status.connected    { background: #1a4a1a; color: #4caf50; }
+  .sync-status.connecting   { background: #2a2a1a; color: #ff9800; }
+  .sync-status.disconnected { background: #3a1a1a; color: #e74c3c; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+
+  .tab-btn {
+    background: #1e3050;
+    color: #7a9abf;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 8px 8px 0 0;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .tab-btn.active { background: #c0392b; color: #fff; }
+
+  .tab-btn .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    border-radius: 10px;
+    padding: 1px 7px;
+    margin-left: 6px;
+  }
+
+  .tab-btn:not(.active) .badge { background: #2a4070; color: #7a9abf; }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .toolbar button {
+    background: #c0392b;
+    color: #fff;
+    border: none;
+    padding: 9px 20px;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background 0.2s, opacity 0.2s;
+  }
+
+  .toolbar button:hover { background: #e74c3c; }
+  .toolbar button.secondary { background: #1e3050; color: #ccc; }
+  .toolbar button.secondary:hover { background: #2a4070; }
+  .toolbar button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .toolbar button:disabled:hover { background: #c0392b; }
+  .toolbar button.secondary:disabled:hover { background: #1e3050; }
+
+  .save-indicator {
+    font-size: 0.78rem;
+    color: #4caf50;
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .save-indicator.show { opacity: 1; }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1220px;
+    background: #112040;
+  }
+
+  thead tr { background: #c0392b; }
+
+  th {
+    padding: 13px 12px;
+    text-align: left;
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  tbody tr { border-bottom: 1px solid #1e3050; transition: background 0.15s; }
+  tbody tr:nth-child(even) { background: #0e1e38; }
+  tbody tr:hover { background: #1a2e50; }
+  tbody tr.selected-row { background: #1a2e18 !important; }
+
+  td { padding: 8px 10px; vertical-align: top; }
+  td.center-v { vertical-align: middle; }
+
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: #c0392b; cursor: pointer; }
+
+  input[type="text"], input[type="date"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: #f0f0f0;
+    font-size: 0.85rem;
+    padding: 6px 7px;
+    width: 100%;
+    transition: border 0.2s, background 0.2s;
+  }
+
+  input[type="text"]:focus, input[type="date"]:focus {
+    outline: none;
+    border-color: #c0392b;
+    background: #0a1628;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.6; cursor: pointer; }
+
+  select.permit {
+    background: #1e3050;
+    border: 1px solid #2a4070;
+    border-radius: 5px;
+    color: #f0f0f0;
+    font-size: 0.8rem;
+    padding: 6px 7px;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  select.permit:focus { outline: none; border-color: #c0392b; }
+  select.permit.approved { color: #4caf50; }
+  select.permit.pending  { color: #ff9800; }
+  select.permit.not-required { color: #aaa; }
+
+  .slider-wrap { display: flex; align-items: center; gap: 8px; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100px;
+    height: 5px;
+    border-radius: 3px;
+    background: #1e3050;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    background: #c0392b;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .pct-label { font-size: 0.82rem; font-weight: 700; min-width: 36px; color: #fff; }
+  .pct-label.done { color: #4caf50; }
+  .pct-label.mid  { color: #ff9800; }
+  .pct-label.low  { color: #aaa; }
+
+  .team-cell { display: flex; flex-direction: column; gap: 4px; min-width: 160px; }
+  .team-member-row { display: flex; align-items: center; gap: 4px; }
+  .team-member-row input[type="text"] { flex: 1; font-size: 0.82rem; }
+
+  .remove-member {
+    background: none; border: none; color: #444; font-size: 0.9rem;
+    cursor: pointer; padding: 2px 4px; border-radius: 3px;
+    line-height: 1; transition: color 0.2s; flex-shrink: 0;
+  }
+  .remove-member:hover { color: #e74c3c; }
+
+  .add-member-btn {
+    background: none; border: 1px dashed #2a4070; border-radius: 4px;
+    color: #4a7abf; font-size: 0.75rem; padding: 3px 7px; cursor: pointer;
+    width: 100%; text-align: left; transition: border-color 0.2s, color 0.2s; margin-top: 2px;
+  }
+  .add-member-btn:hover { border-color: #c0392b; color: #c0392b; }
+
+  .archived-name { font-weight: 600; color: #ccc; }
+  .archived-date { font-size: 0.78rem; color: #4caf50; margin-top: 2px; }
+  .archive-team-list { font-size: 0.8rem; color: #aaa; line-height: 1.6; }
+
+  .completed-badge {
+    display: inline-block; background: #1a4a1a; color: #4caf50;
+    font-size: 0.7rem; font-weight: 800; border-radius: 10px;
+    padding: 2px 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .empty-state { text-align: center; padding: 52px 20px; color: #2a4070; }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state .title { font-size: 1rem; font-weight: 700; color: #3a5080; text-transform: uppercase; letter-spacing: 1px; }
+  .empty-state .sub { font-size: 0.82rem; color: #2a4070; margin-top: 6px; }
+
+  .summary { display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap; }
+
+  .stat {
+    background: #112040; border: 1px solid #1e3050; border-radius: 8px;
+    padding: 14px 22px; text-align: center; min-width: 120px;
+  }
+  .stat .val { font-size: 1.7rem; font-weight: 900; color: #c0392b; }
+  .stat .lbl { font-size: 0.68rem; color: #777; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Project Tracker <span style="font-size:1rem;color:#c0392b;font-weight:700;letter-spacing:1px;">1.0</span></h1>
+  </div>
+  <div class="header-right">
+    <span class="brand-name">Nash Electric</span>
+  </div>
+</header>
+
+<div id="syncStatus" class="sync-status connecting">⏳ Connecting...</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabActive" onclick="switchTab('active')">
+    Active Projects <span class="badge" id="badgeActive">0</span>
+  </button>
+  <button class="tab-btn" id="tabArchive" onclick="switchTab('archive')">
+    Completed <span class="badge" id="badgeArchive">0</span>
+  </button>
+</div>
+
+<!-- ACTIVE VIEW -->
+<div id="viewActive">
+  <div class="toolbar">
+    <button onclick="addRow()">+ Add Project</button>
+    <button class="secondary" id="btnMarkComplete" onclick="markComplete()">Mark Complete</button>
+    <button class="secondary" id="btnDelete" onclick="deleteSelected()">Delete Selected</button>
+    <span class="save-indicator" id="saveIndicator">✓ Synced</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px"><input type="checkbox" id="selectAll" title="Select all" onchange="toggleSelectAll(this)"></th>
+          <th style="width:28px">#</th>
+          <th style="min-width:260px">Project Name</th>
+          <th style="min-width:130px">Start Date</th>
+          <th style="min-width:145px">Est. Completion</th>
+          <th style="min-width:145px">Permit Status</th>
+          <th style="min-width:170px">% Complete</th>
+          <th style="min-width:180px">Team on Site</th>
+          <th style="min-width:130px">Invoice Date</th>
+        </tr>
+      </thead>
+      <tbody id="jobBody"></tbody>
+    </table>
+  </div>
+
+  <div id="emptyActive" class="empty-state">
+    <div class="icon">📋</div>
+    <div class="title">No active projects</div>
+    <div class="sub">Hit "+ Add Project" to get started</div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+</div>
+
+<!-- ARCHIVE VIEW -->
+<div id="viewArchive" style="display:none;">
+  <div class="toolbar">
+    <button class="secondary" id="btnRestoreSelected" onclick="restoreSelected()">Restore Selected</button>
+    <button class="secondary" id="btnDeleteArchive" onclick="deleteArchiveSelected()">Delete Selected</button>
+    <span class="save-indicator" id="saveIndicator2">✓ Synced</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px"><input type="checkbox" id="selectAllArchive" title="Select all" onchange="toggleSelectAllArchive(this)"></th>
+          <th style="width:28px">#</th>
+          <th style="min-width:240px">Project Name</th>
+          <th style="min-width:120px">Start Date</th>
+          <th style="min-width:130px">Completed On</th>
+          <th style="min-width:140px">Permit</th>
+          <th style="min-width:160px">Team</th>
+          <th style="min-width:120px">Invoice Date</th>
+          <th style="min-width:110px">Status</th>
+        </tr>
+      </thead>
+      <tbody id="archiveBody"></tbody>
+    </table>
+  </div>
+
+  <div id="emptyArchive" class="empty-state">
+    <div class="icon">🗂️</div>
+    <div class="title">No completed projects yet</div>
+    <div class="sub">Mark active projects complete to archive them here</div>
+  </div>
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC26ViYvRCEc42S3pJbQjlDCzPYbhqL1mY",
+  authDomain: "project-tracker-aa283.firebaseapp.com",
+  databaseURL: "https://project-tracker-aa283-default-rtdb.firebaseio.com",
+  projectId: "project-tracker-aa283",
+  storageBucket: "project-tracker-aa283.firebasestorage.app",
+  messagingSenderId: "701754832935",
+  appId: "1:701754832935:web:2c6219524bbbe891eaf602"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+const activeRef  = ref(db, 'active');
+const archiveRef = ref(db, 'archive');
+
+/* ── SYNC STATUS ── */
+import { ref as dbRef, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const connectedRef = dbRef(db, '.info/connected');
+onValue(connectedRef, (snap) => {
+  const el = document.getElementById('syncStatus');
+  if (snap.val()) {
+    el.textContent = '🟢 Live — all changes sync instantly';
+    el.className = 'sync-status connected';
+  } else {
+    el.textContent = '🔴 Disconnected — check your internet';
+    el.className = 'sync-status disconnected';
+  }
+});
+
+/* ── UTILS ── */
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function pctClass(v) { return v >= 100 ? 'done' : v >= 40 ? 'mid' : 'low'; }
+function fmtDate(d) { if (!d) return ''; const [y,m,day] = d.split('-'); return `${m}/${day}/${y}`; }
+function norm(r) { return { ...r, team: Array.isArray(r.team) ? r.team : (r.team ? [r.team] : ['']) }; }
+
+function flash(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+/* ── STATE ── */
+let activeRows  = [];
+let archiveRows = [];
+let saving = false;
+
+/* ── FIREBASE LISTENERS ── */
+onValue(activeRef, (snap) => {
+  const val = snap.val();
+  activeRows = val ? Object.values(val).map(norm) : [];
+  activeRows.sort((a,b) => a.order - b.order);
+  renderActive(activeRows);
+});
+
+onValue(archiveRef, (snap) => {
+  const val = snap.val();
+  archiveRows = val ? Object.values(val).map(norm) : [];
+  archiveRows.sort((a,b) => (a.completedOn||'').localeCompare(b.completedOn||''));
+  updateBadges();
+  const archiveVisible = document.getElementById('viewArchive').style.display !== 'none';
+  if (archiveVisible) renderArchive(archiveRows);
+});
+
+/* ── SAVE TO FIREBASE ── */
+function saveActive(rows) {
+  const obj = {};
+  rows.forEach((r, i) => { obj[r.id] = { ...r, order: i }; });
+  set(activeRef, obj);
+  flash('saveIndicator');
+}
+
+function saveArchive(rows) {
+  const obj = {};
+  rows.forEach((r, i) => { obj[r.id] = { ...r, order: i }; });
+  set(archiveRef, obj);
+  flash('saveIndicator2');
+}
+
+/* ── READ FROM DOM ── */
+function getTeamFromCell(td) {
+  return Array.from(td.querySelectorAll('.team-member-row input')).map(i => i.value);
+}
+
+function getDOMActiveRows() {
+  const rows = [];
+  document.querySelectorAll('#jobBody tr[data-id]').forEach(tr => {
+    rows.push({
+      id: tr.dataset.id,
+      name: tr.querySelector('.f-name').value,
+      startDate: tr.querySelector('.f-start').value,
+      estCompletion: tr.querySelector('.f-est').value,
+      permit: tr.querySelector('.f-permit').value,
+      pct: parseInt(tr.querySelector('.f-pct').value),
+      team: getTeamFromCell(tr.querySelector('.team-cell-td')),
+      invoiceDate: tr.querySelector('.f-invoice').value
+    });
+  });
+  return rows;
+}
+
+let saveTimer = null;
+function autoSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveActive(getDOMActiveRows()), 600);
+}
+
+/* ── TOOLBAR ── */
+function refreshToolbar() {
+  const any = document.querySelectorAll('#jobBody tr[data-id] input[type="checkbox"]:checked').length > 0;
+  document.getElementById('btnMarkComplete').disabled = !any;
+  document.getElementById('btnDelete').disabled = !any;
+}
+
+function refreshArchiveToolbar() {
+  const any = document.querySelectorAll('#archiveBody tr[data-id] input[type="checkbox"]:checked').length > 0;
+  document.getElementById('btnRestoreSelected').disabled = !any;
+  document.getElementById('btnDeleteArchive').disabled = !any;
+}
+
+function getCheckedIds(tbodyId) {
+  return Array.from(document.querySelectorAll(`#${tbodyId} tr[data-id]`))
+    .filter(tr => tr.querySelector('input[type="checkbox"]').checked)
+    .map(tr => tr.dataset.id);
+}
+
+/* ── SELECT ALL ── */
+window.toggleSelectAll = function(cb) {
+  document.querySelectorAll('#jobBody tr[data-id] input[type="checkbox"]').forEach(c => {
+    c.checked = cb.checked;
+    c.closest('tr').classList.toggle('selected-row', cb.checked);
+  });
+  refreshToolbar();
+};
+
+window.toggleSelectAllArchive = function(cb) {
+  document.querySelectorAll('#archiveBody tr[data-id] input[type="checkbox"]').forEach(c => {
+    c.checked = cb.checked;
+    c.closest('tr').classList.toggle('selected-row', cb.checked);
+  });
+  refreshArchiveToolbar();
+};
+
+/* ── TABS ── */
+window.switchTab = function(tab) {
+  const isActive = tab === 'active';
+  document.getElementById('viewActive').style.display  = isActive ? 'block' : 'none';
+  document.getElementById('viewArchive').style.display = isActive ? 'none'  : 'block';
+  document.getElementById('tabActive').classList.toggle('active', isActive);
+  document.getElementById('tabArchive').classList.toggle('active', !isActive);
+  if (!isActive) renderArchive(archiveRows);
+};
+
+/* ── TEAM CELL ── */
+function buildTeamCell(members) {
+  const cell = document.createElement('td');
+  cell.className = 'team-cell-td';
+  const wrap = document.createElement('div');
+  wrap.className = 'team-cell';
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-member-btn';
+  addBtn.textContent = '+ Add member';
+  addBtn.addEventListener('click', () => { addMemberRow(''); autoSave(); });
+  wrap.appendChild(addBtn);
+
+  function addMemberRow(val) {
+    const row = document.createElement('div');
+    row.className = 'team-member-row';
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.placeholder = 'Name...'; inp.value = val || '';
+    inp.addEventListener('change', autoSave);
+    inp.addEventListener('input', autoSave);
+    const rm = document.createElement('button');
+    rm.className = 'remove-member'; rm.textContent = '✕';
+    rm.addEventListener('click', () => {
+      if (wrap.querySelectorAll('.team-member-row').length > 1) row.remove();
+      else inp.value = '';
+      autoSave();
+    });
+    row.appendChild(inp); row.appendChild(rm);
+    wrap.insertBefore(row, addBtn);
+  }
+
+  (members && members.length ? members : ['']).forEach(m => addMemberRow(m));
+  cell.appendChild(wrap);
+  return cell;
+}
+
+/* ── RENDER ACTIVE ROW ── */
+function renderRow(job, idx) {
+  const tr = document.createElement('tr');
+  tr.dataset.id = job.id;
+
+  const permitOpts   = ['not-required','pending','approved'];
+  const permitLabels = {'not-required':'Not Required','pending':'Pending','approved':'Approved'};
+
+  tr.innerHTML = `
+    <td class="center-v"><input type="checkbox" onchange="onRowCheck(this)"></td>
+    <td class="row-num center-v" style="color:#555;font-size:.75rem;text-align:center">${idx+1}</td>
+    <td class="center-v"><input class="f-name" type="text" placeholder="Project name..." value="${esc(job.name)}"></td>
+    <td class="center-v"><input class="f-start" type="date" value="${job.startDate}"></td>
+    <td class="center-v"><input class="f-est" type="date" value="${job.estCompletion}"></td>
+    <td class="center-v">
+      <select class="permit f-permit ${job.permit}">
+        ${permitOpts.map(o=>`<option value="${o}" ${job.permit===o?'selected':''}>${permitLabels[o]}</option>`).join('')}
+      </select>
+    </td>
+    <td class="center-v">
+      <div class="slider-wrap">
+        <input type="range" class="f-pct" min="0" max="100" value="${job.pct}">
+        <span class="pct-label ${pctClass(job.pct)}">${job.pct}%</span>
+      </div>
+    </td>
+  `;
+
+  tr.appendChild(buildTeamCell(job.team));
+
+  const inv = document.createElement('td');
+  inv.className = 'center-v';
+  inv.innerHTML = `<input class="f-invoice" type="date" value="${job.invoiceDate}">`;
+  tr.appendChild(inv);
+
+  const slider = tr.querySelector('.f-pct');
+  const label  = tr.querySelector('.pct-label');
+  slider.addEventListener('input', () => {
+    const v = parseInt(slider.value);
+    label.textContent = v + '%';
+    label.className = 'pct-label ' + pctClass(v);
+    autoSave();
+  });
+
+  tr.querySelector('.f-permit').addEventListener('change', function() {
+    this.className = 'permit f-permit ' + this.value;
+    autoSave();
+  });
+
+  tr.querySelectorAll('input[type="text"], input[type="date"]').forEach(i => i.addEventListener('change', autoSave));
+
+  return tr;
+}
+
+window.onRowCheck = function(cb) {
+  cb.closest('tr').classList.toggle('selected-row', cb.checked);
+  refreshToolbar();
+  const all     = document.querySelectorAll('#jobBody tr[data-id] input[type="checkbox"]');
+  const checked = document.querySelectorAll('#jobBody tr[data-id] input[type="checkbox"]:checked');
+  document.getElementById('selectAll').checked = all.length > 0 && all.length === checked.length;
+};
+
+/* ── RENDER ARCHIVE ROW ── */
+function renderArchiveRow(job, idx) {
+  const tr = document.createElement('tr');
+  tr.dataset.id = job.id;
+  const permitLabels = {'not-required':'Not Required','pending':'Pending','approved':'Approved'};
+  const teamHtml = (job.team||[]).filter(Boolean).map(t => `<div>${esc(t)}</div>`).join('') || '<span style="color:#555">—</span>';
+
+  tr.innerHTML = `
+    <td class="center-v"><input type="checkbox" onchange="onArchiveCheck(this)"></td>
+    <td style="color:#555;font-size:.75rem;text-align:center;vertical-align:middle">${idx+1}</td>
+    <td class="center-v">
+      <div class="archived-name">${esc(job.name)||'<span style="color:#555">Untitled</span>'}</div>
+      ${job.completedOn ? `<div class="archived-date">Completed ${fmtDate(job.completedOn)}</div>` : ''}
+    </td>
+    <td class="center-v" style="font-size:.83rem;color:#aaa">${fmtDate(job.startDate)||'—'}</td>
+    <td class="center-v" style="font-size:.83rem;color:#aaa">${fmtDate(job.estCompletion)||'—'}</td>
+    <td class="center-v" style="font-size:.83rem;color:#aaa">${permitLabels[job.permit]||'—'}</td>
+    <td class="center-v"><div class="archive-team-list">${teamHtml}</div></td>
+    <td class="center-v" style="font-size:.83rem;color:#aaa">${fmtDate(job.invoiceDate)||'—'}</td>
+    <td class="center-v"><span class="completed-badge">✓ Done</span></td>
+  `;
+  return tr;
+}
+
+window.onArchiveCheck = function(cb) {
+  cb.closest('tr').classList.toggle('selected-row', cb.checked);
+  refreshArchiveToolbar();
+  const all     = document.querySelectorAll('#archiveBody tr[data-id] input[type="checkbox"]');
+  const checked = document.querySelectorAll('#archiveBody tr[data-id] input[type="checkbox"]:checked');
+  document.getElementById('selectAllArchive').checked = all.length > 0 && all.length === checked.length;
+};
+
+/* ── RENDER TABLES ── */
+function renderActive(rows) {
+  const tbody = document.getElementById('jobBody');
+  tbody.innerHTML = '';
+  rows.forEach((job, idx) => tbody.appendChild(renderRow(job, idx)));
+  document.getElementById('emptyActive').style.display = rows.length === 0 ? 'block' : 'none';
+  document.getElementById('selectAll').checked = false;
+  refreshToolbar();
+  updateBadges();
+  updateSummary(rows);
+}
+
+function renderArchive(rows) {
+  const tbody = document.getElementById('archiveBody');
+  tbody.innerHTML = '';
+  rows.forEach((job, idx) => tbody.appendChild(renderArchiveRow(job, idx)));
+  document.getElementById('emptyArchive').style.display = rows.length === 0 ? 'block' : 'none';
+  document.getElementById('selectAllArchive').checked = false;
+  refreshArchiveToolbar();
+}
+
+/* ── ACTIONS ── */
+window.addRow = function() {
+  const job = { id: String(Date.now()), name:'', startDate:'', estCompletion:'', permit:'not-required', pct:0, team:[''], invoiceDate:'', order: activeRows.length };
+  activeRows.push(job);
+  saveActive(activeRows);
+};
+
+window.markComplete = function() {
+  const ids = getCheckedIds('jobBody');
+  if (!ids.length) { alert('Please check at least one project first.'); return; }
+  if (!confirm(`Move ${ids.length} project(s) to Completed?`)) return;
+
+  const today = new Date().toISOString().split('T')[0];
+  const domRows = getDOMActiveRows();
+  const toArchive = domRows.filter(r => ids.includes(r.id)).map(r => ({ ...r, pct: 100, completedOn: today }));
+  const remaining = domRows.filter(r => !ids.includes(r.id));
+
+  const newArchive = [...archiveRows, ...toArchive];
+  saveActive(remaining);
+  saveArchive(newArchive);
+};
+
+window.deleteSelected = function() {
+  const ids = getCheckedIds('jobBody');
+  if (!ids.length) { alert('Please check at least one project first.'); return; }
+  if (!confirm(`Permanently delete ${ids.length} project(s)?`)) return;
+  const remaining = getDOMActiveRows().filter(r => !ids.includes(r.id));
+  saveActive(remaining);
+};
+
+window.restoreSelected = function() {
+  const ids = getCheckedIds('archiveBody');
+  if (!ids.length) return;
+  if (!confirm(`Restore ${ids.length} project(s) to Active?`)) return;
+
+  const toRestore = archiveRows.filter(r => ids.includes(r.id)).map(({ completedOn, ...r }) => r);
+  const remaining = archiveRows.filter(r => !ids.includes(r.id));
+
+  saveActive([...activeRows, ...toRestore]);
+  saveArchive(remaining);
+  window.switchTab('active');
+};
+
+window.deleteArchiveSelected = function() {
+  const ids = getCheckedIds('archiveBody');
+  if (!ids.length) return;
+  if (!confirm(`Permanently delete ${ids.length} completed project(s)?`)) return;
+  saveArchive(archiveRows.filter(r => !ids.includes(r.id)));
+};
+
+/* ── BADGES + SUMMARY ── */
+function updateBadges() {
+  document.getElementById('badgeActive').textContent  = activeRows.length;
+  document.getElementById('badgeArchive').textContent = archiveRows.length;
+}
+
+function updateSummary(rows) {
+  const named   = rows.filter(r => r.name && r.name.trim());
+  const avgPct  = named.length > 0 ? Math.round(named.reduce((s,r) => s + r.pct, 0) / named.length) : 0;
+  const done    = named.filter(r => r.pct === 100).length;
+  const pending = named.filter(r => r.permit === 'pending').length;
+  document.getElementById('summary').innerHTML = rows.length === 0 ? '' : `
+    <div class="stat"><div class="val">${named.length}</div><div class="lbl">Active Projects</div></div>
+    <div class="stat"><div class="val">${avgPct}%</div><div class="lbl">Avg Progress</div></div>
+    <div class="stat"><div class="val">${done}</div><div class="lbl">At 100%</div></div>
+    <div class="stat"><div class="val">${pending}</div><div class="lbl">Permits Pending</div></div>
+  `;
+}
+
+refreshToolbar();
+refreshArchiveToolbar();
+</script>
+</body>
+</html>
